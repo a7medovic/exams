@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fetal Ultrasound Pre-Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: dark "scanner screen" header band over a light worksheet column; one question per screen, full review at the end. */
+:root{
+  --bg:#f2f6f6; --surface:#ffffff; --ink:#10222a; --muted:#52656e; --line:#d3dee0;
+  --accent:#0b6f7a; --accent-ink:#ffffff; --good:#17794a; --good-bg:#e1f3e8; --bad:#b3261e; --bad-bg:#fbe8e6;
+  --screen:#0a1418; --screen-ink:#e6f1f2;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1519; --surface:#132026; --ink:#e5eef0; --muted:#9db1b9; --line:#27393f;
+    --accent:#4cc3cf; --accent-ink:#04181b; --good:#62d69c; --good-bg:#11301f; --bad:#ff8c82; --bad-bg:#3b1815;
+    --screen:#050b0d; --screen-ink:#e6f1f2; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1519; --surface:#132026; --ink:#e5eef0; --muted:#9db1b9; --line:#27393f;
+  --accent:#4cc3cf; --accent-ink:#04181b; --good:#62d69c; --good-bg:#11301f; --bad:#ff8c82; --bad-bg:#3b1815;
+  --screen:#050b0d; --screen-ink:#e6f1f2; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+.band{background:var(--screen);color:var(--screen-ink);padding:22px 16px 20px}
+.band-in{max-width:720px;margin:0 auto}
+.band h1{margin:0;font-size:1.55rem;line-height:1.2;font-weight:600;text-wrap:balance}
+.band p{margin:6px 0 0;color:#9fb8bd;font-size:.95rem}
+.band .by{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.02em;margin-top:10px;color:#7fa3aa}
+main{max-width:720px;margin:0 auto;padding:18px 16px 56px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.hidden{display:none!important}
+label.f{display:block;font-weight:500;margin:0 0 14px}
+label.f span{display:block;margin-bottom:5px;font-size:.92rem}
+input[type=text],input[type=date]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px}
+input:focus-visible,button:focus-visible,summary:focus-visible,.opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.err{color:var(--bad);font-size:.9rem;min-height:1.3em;margin:0 0 10px}
+.btn{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:12px 20px;min-height:48px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 18px;padding:0;list-style:none;font-size:.95rem;color:var(--muted)}
+.facts b{color:var(--ink);font-family:var(--font-mono);font-weight:600}
+.topbar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-family:var(--font-mono);font-size:.85rem;color:var(--muted)}
+.topbar b{color:var(--ink);font-size:1rem}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.qno{font-family:var(--font-mono);font-weight:600;color:var(--accent);font-size:.85rem;margin:0 0 6px}
+.qtext{font-size:1.15rem;font-weight:500;margin:0 0 14px;line-height:1.4}
+.figure{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;margin:0 0 14px;cursor:zoom-in}
+.figure img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;margin:0 auto}
+.hint{font-size:.8rem;color:var(--muted);margin:-8px 0 14px}
+.tbl{overflow-x:auto;margin:0 0 14px}
+table.vals{border-collapse:collapse;font-family:var(--font-mono);font-size:1rem}
+table.vals th,table.vals td{border:1px solid var(--line);padding:8px 16px;text-align:center}
+table.vals th{background:var(--bg)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:50px;cursor:pointer;background:var(--surface)}
+.opt:hover{border-color:var(--accent)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--font-mono);font-weight:600;font-size:.82rem;color:var(--muted)}
+.opt .t{padding-top:2px}
+.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.opt:has(input:checked) .k{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+details.map{margin-top:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.map summary{padding:12px 14px;cursor:pointer;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;padding:0 14px 14px}
+.chip{font:inherit;font-family:var(--font-mono);font-size:.85rem;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:40px;cursor:pointer}
+.chip.done{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-color:var(--accent)}
+.chip.cur{outline:2px solid var(--ink);outline-offset:1px}
+.score{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.ring{font-family:var(--font-mono);font-weight:600;font-size:2.6rem;line-height:1}
+.ring small{font-size:1.1rem;color:var(--muted)}
+.pct{font-size:1.05rem;color:var(--muted)}
+.meta{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.95rem}
+.meta dt{color:var(--muted)} .meta dd{margin:0;font-weight:500}
+.tally{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+.pill{font-family:var(--font-mono);font-size:.82rem;font-weight:600;padding:5px 11px;border-radius:99px}
+.pill.g{background:var(--good-bg);color:var(--good)} .pill.b{background:var(--bad-bg);color:var(--bad)} .pill.s{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 12px}
+.tab{font:inherit;font-weight:500;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rev{margin-bottom:14px;border-left-width:6px}
+.rev.ok{border-left-color:var(--good)} .rev.no{border-left-color:var(--bad)} .rev.sk{border-left-color:var(--muted)}
+.rev .figure{max-height:300px;cursor:zoom-in}
+.rev .figure img{max-height:300px}
+.status{font-family:var(--font-mono);font-size:.8rem;font-weight:600;margin:0 0 6px}
+.ok .status{color:var(--good)} .no .status{color:var(--bad)} .sk .status{color:var(--muted)}
+.ropt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:8px;border:1.5px solid var(--line);margin-top:7px}
+.ropt .k{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--font-mono);font-weight:600;font-size:.8rem}
+.ropt.right{background:var(--good-bg);border-color:var(--good)} .ropt.right .k{background:var(--good);border-color:var(--good);color:var(--bg)}
+.ropt.wrong{background:var(--bad-bg);border-color:var(--bad)} .ropt.wrong .k{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.ropt .tag{margin-left:auto;font-family:var(--font-mono);font-size:.72rem;font-weight:600;white-space:nowrap;padding-top:4px}
+.ropt.right .tag{color:var(--good)} .ropt.wrong .tag{color:var(--bad)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;max-width:min(92vw,460px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog.zoom{max-width:96vw;padding:10px;background:#000}
+dialog.zoom img{display:block;max-width:100%;max-height:82vh;margin:0 auto}
+dialog.zoom .btn{margin-top:10px;width:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:.9rem;z-index:20}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+@media (max-width:420px){.band h1{font-size:1.3rem}.qtext{font-size:1.08rem}}
+</style>
+</head>
+<body>
+<header class="band"><div class="band-in">
+  <h1>Fetal Ultrasound Pre-Test</h1>
+  <p>Biometry &middot; Placenta &middot; Amniotic Fluid</p>
+  <div class="by">Prepared by Dr. Shaimaa Bakhet</div>
+</div></header>
+
+<main>
+  <!-- START -->
+  <section id="start" class="card">
+    <ul class="facts"><li><b>40</b> questions</li><li><b>1</b> point each</li><li>Score and answer review at the end</li></ul>
+    <form id="infoForm" novalidate>
+      <label class="f" for="fName"><span>Name</span><input id="fName" type="text" autocomplete="name" required></label>
+      <label class="f" for="fLevel"><span>Level</span><input id="fLevel" type="text" placeholder="e.g. Resident, Specialist, Consultant" required></label>
+      <label class="f" for="fDate"><span>Date</span><input id="fDate" type="date"></label>
+      <p class="err" id="infoErr" role="alert"></p>
+      <button class="btn" type="submit">Start the test</button>
+    </form>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hidden">
+    <div class="topbar"><span>Question <b id="curNo">1</b> of <span id="totNo">40</span></span><span><span id="ansNo">0</span> answered</span></div>
+    <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="40" id="pbar"><i id="pfill"></i></div>
+    <div class="card" id="qcard"></div>
+    <div class="nav">
+      <button class="btn ghost" id="prevBtn" type="button">Previous</button>
+      <button class="btn" id="nextBtn" type="button">Next</button>
+    </div>
+    <details class="map"><summary>Jump to a question</summary><div class="grid" id="grid"></div></details>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <div class="score"><div class="ring"><span id="sScore">0</span><small>/<span id="sTot">40</span></small></div><div class="pct" id="sPct"></div></div>
+      <p class="pct" id="saveMsg" role="status" style="margin:10px 0 0"></p>
+      <dl class="meta"><dt>Name</dt><dd id="rName"></dd><dt>Level</dt><dd id="rLevel"></dd><dt>Date</dt><dd id="rDate"></dd></dl>
+      <div class="tally" id="tally"></div>
+      <div class="actions">
+        <button class="btn" id="copyBtn" type="button">Copy my result</button>
+        <button class="btn ghost" id="retryBtn" type="button">Retake the test</button>
+      </div>
+    </div>
+    <div class="tabs" role="group" aria-label="Filter review">
+      <button class="tab" data-f="all" aria-pressed="true" type="button">All</button>
+      <button class="tab" data-f="no" aria-pressed="false" type="button">Wrong</button>
+      <button class="tab" data-f="ok" aria-pressed="false" type="button">Correct</button>
+    </div>
+    <div id="review"></div>
+  </section>
+</main>
+
+<dialog id="dlgUn"><p id="unMsg" style="margin-top:0"></p>
+  <div class="actions" style="margin-top:8px"><button class="btn" id="unGo" type="button">Go to first unanswered</button><button class="btn ghost" id="unFinish" type="button">Finish anyway</button></div>
+</dialog>
+<dialog id="dlgZoom" class="zoom"><img id="zoomImg" alt=""><button class="btn" id="zoomClose" type="button">Close</button></dialog>
+
+<script src="../config.js"></script>
+<script>
+const QUIZ = [
+ {q:"Which view shows the correct gain: 1, 2 or 3?", img:"Q01", o:["1","2","3"], a:0},
+ {q:"Normal or abnormal yolk sac?", img:"Q02", o:["Normal","Abnormal"], a:1},
+ {q:"Name of this measurement?", img:"Q03", o:["CRL","MSD – Mean Sac Diameter","GS"], a:0},
+ {q:"The biometric shown in this image is:", img:"Q04", o:["HC","AC","BPD","FL"], a:0},
+ {q:"Which mistake is present in this image for measuring BPD?", img:"Q05", o:["Cerebellum is visible","Absence of CSP","Midline is off center","All of the above"], a:3},
+ {q:"Which structure should be visible in a correct HC plane?", img:"Q06", o:["Cisterna magna","CSP","Cerebellum","Orbits"], a:1},
+ {q:"Choose the correct abdominal circumference plane (Image A is the top image, Image B the bottom one):", img:"Q07", o:["Image A","Image B"], a:1},
+ {q:"Femur length should be measured from:", img:"Q08", o:["Skin to skin","End to end ossified diaphysis","Including epiphysis","Outer soft tissue margins"], a:1},
+ {q:"This femur B appears:", img:"Q09", o:["Normal","Curved","Short","Fractured"], a:0},
+ {q:"What is the name of the hypoechoic structure labeled yellow?", img:"Q10", o:["Stomach","Portal vein","Gall bladder","Umbilical vein"], a:2},
+ {q:"Name the structure marked by the red dots at the atrium.", img:"Q11", o:["Germinal matrix","Lateral ventricle","Choroid plexus","Caudothalamic groove"], a:2},
+ {q:"What is the name of the structures labeled red?", img:"Q12", o:["Fetal scalp","Anterior fontanelle","Posterior fontanelle","Cranial suture"], a:3},
+ {q:"What is the level of this axial view?", img:"Q13", o:["Transthalamic plane","Transventricular plane","Transcerebellar plane"], a:1},
+ {q:"What is the hypoechoic area labeled red?", img:"Q14", o:["Dilated lateral ventricle","Hypoechoic brain tissue","Intracranial hemorrhage"], a:1},
+ {q:"How should BPD be measured in the standard axial plane?", o:["Outer-to-outer","Inner-to-inner","Outer-to-inner","Inner-to-outer"], a:2},
+ {q:"Which of the following landmarks should be visualized in the standard AC measurement plane?", o:["Stomach and portal sinus","Kidneys and urinary bladder","Four-chamber heart and stomach","Both kidneys and adrenal glands"], a:0},
+ {q:"Which measurement is used together with BPD to calculate the Cephalic Index (CI)?", o:["Head Circumference (HC)","Occipitofrontal Diameter (OFD)","Abdominal Circumference (AC)","Femur Length (FL)"], a:1},
+ {q:"Most likely diagnosis:", table:{h:["BPD","HC","AC","FL"],r:["32w","31w","25w","31w"]}, o:["Normal growth","Symmetrical IUGR","Asymmetrical IUGR","Macrosomia"], a:2},
+ {q:"What is the scientific term of the box labeled red?", img:"Q19", o:["Large for Gestational Age","Appropriate for Gestational Age","Small for Gestational Age"], a:2},
+ {q:"Placental location is:", img:"Q20", o:["Posterior","Fundal","Anterior","Bipartite"], a:3},
+ {q:"What is the diagnosis?", img:"Q21", o:["Low lying placenta","Placenta previa","Placental hematoma","Placental lake"], a:0},
+ {q:"Placental grade is:", img:"Q22", o:["Grade 0","Grade I","Grade II","Grade III"], a:0},
+ {q:"The black rounded spaces within the placenta represent:", img:"Q23", o:["Calcifications","Placental lakes","Hemorrhage","Cord vessels"], a:1},
+ {q:"This finding suggests:", img:"Q24", o:["Placenta accreta","Placental abruption","Chorioangioma","Vasa previa"], a:1},
+ {q:"Name this placental shape:", img:"Q25", o:["Circumvallate placenta","Succenturiate placenta","Bilobed placenta (bipartite placenta)","Placenta membranacea"], a:3},
+ {q:"Name this placental shape:", img:"Q26", o:["Circumvallate placenta","Succenturiate placenta","Bilobed placenta (bipartite placenta)","Placenta membranacea"], a:0},
+ {q:"What is the most common cause of placentomegaly?", o:["Maternal diabetes mellitus","Fetal hydrops","Idiopathic","Placental infection (chorioamnionitis)"], a:2},
+ {q:"What is the most common cause of oligohydramnios?", o:["Maternal diabetes mellitus","Fetal renal agenesis","Fetal esophageal atresia","Maternal hypothyroidism"], a:1},
+ {q:"AFI is measured by dividing the uterus into:", o:["2 quadrants","3 quadrants","4 quadrants","5 quadrants"], a:2},
+ {q:"The deepest vertical pocket shown is:", img:"Q30", o:["Normal","Reduced","Increased","Absent"], a:2},
+ {q:"Most likely diagnosis:", img:"Q31", o:["Amniotic sheet","Amniotic band","Placental sheet","Normal finding"], a:1},
+ {q:"Which condition is commonly associated with this finding?", img:"Q32", o:["Duodenal atresia","Maternal diabetes","Renal agenesis","Esophageal atresia"], a:2},
+ {q:"What is the abnormality in this chest circumference?", img:"Q33", o:["Bronchopulmonary sequestration","Congenital pulmonary airway malformation (CPAM)","Congenital diaphragmatic hernia (CDH)","Pleural effusion"], a:2},
+ {q:"Which of the following Doppler waveforms demonstrates higher vascular resistance?", img:"Q34", o:["Waveform A","Waveform B","Both have equal resistance","Cannot be determined"], a:0},
+ {q:"What is the most likely explanation for the color pattern demonstrated in this image?", img:"Q35", o:["Color bruit","Color blooming","Flash artifact","Color aliasing"], a:3},
+ {q:"What is the most likely cause of the abnormal umbilical artery Doppler waveform in the left image?", img:"Q36", o:["Fetal breathing movements","Deep maternal breathing","Increased placental vascular resistance","Incorrect Doppler angle"], a:1},
+ {q:"What is the most likely Doppler finding demonstrated in this image?", img:"Q37", o:["Increased umbilical artery resistance","Absent end-diastolic flow (AEDF)","Reversed end-diastolic flow (REDF)","Normal umbilical artery Doppler"], a:1},
+ {q:"Which of the following best describes the umbilical artery Doppler waveform demonstrated in this image?", img:"Q38", o:["Absent end-diastolic flow (AEDF)","Reversed end-diastolic flow (REDF)","Forward end-diastolic flow with preserved diastolic velocity","Increased placental vascular resistance with absent diastolic flow"], a:2},
+ {q:"What is the most likely cause of the difference between the two Doppler waveforms?", img:"Q39", o:["Excessive pressure of the probe on the fetal head","Fetal hypoxia","Increased placental vascular resistance","Fetal tachycardia"], a:0},
+ {q:"Which of the following Doppler parameters is the most sensitive indicator of increased placental vascular resistance?", o:["Middle Cerebral Artery PI (MCA-PI)","Umbilical Artery PI (UA-PI)","Cerebroplacental Ratio (CPR)","Ductus Venosus PI (DV-PI)"], a:1}
+];
+const N = QUIZ.length, L = "ABCDEFG";
+const $ = id => document.getElementById(id);
+let ans = new Array(N).fill(null), cur = 0, info = {name:"",level:"",date:""}, filter = "all";
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function show(id){["start","quiz","result"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0)}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+$("fDate").value = today();
+$("totNo").textContent = N;
+
+function figure(item){
+  if(!item.img) return "";
+  return '<button type="button" class="figure" data-zoom="img/'+item.img+'.jpg" aria-label="Enlarge image"><img src="img/'+item.img+'.jpg" alt="Ultrasound image for this question"></button>';
+}
+function tableHtml(t){
+  if(!t) return "";
+  return '<div class="tbl"><table class="vals"><thead><tr>'+t.h.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr></thead><tbody><tr>"+t.r.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr></tbody></table></div>";
+}
+
+function renderQ(){
+  const it = QUIZ[cur];
+  let h = '<p class="qno">Q'+(cur+1)+'</p>'+figure(it)+(it.img?'<p class="hint">Tap the image to enlarge it.</p>':"")+tableHtml(it.table)+
+    '<fieldset><legend>Question '+(cur+1)+": "+esc(it.q)+'</legend><p class="qtext">'+esc(it.q)+'</p><div class="opts">';
+  it.o.forEach((t,i)=>{
+    h += '<label class="opt"><input type="radio" name="q" value="'+i+'"'+(ans[cur]===i?" checked":"")+'><span class="k">'+L[i]+'</span><span class="t">'+esc(t)+"</span></label>";
+  });
+  h += "</div></fieldset>";
+  $("qcard").innerHTML = h;
+  $("qcard").querySelectorAll("input[name=q]").forEach(r=>r.addEventListener("change",()=>{ans[cur]=+r.value;updateTop();}));
+  updateTop();
+  $("prevBtn").disabled = cur===0;
+  $("nextBtn").textContent = cur===N-1 ? "Finish" : "Next";
+  window.scrollTo(0,0);
+}
+function updateTop(){
+  const done = ans.filter(x=>x!==null).length;
+  $("curNo").textContent = cur+1; $("ansNo").textContent = done;
+  $("pfill").style.width = (done/N*100)+"%"; $("pbar").setAttribute("aria-valuenow",done);
+  $("grid").innerHTML = ans.map((a,i)=>'<button type="button" class="chip'+(a!==null?" done":"")+(i===cur?" cur":"")+'" data-i="'+i+'" aria-label="Question '+(i+1)+(a!==null?", answered":", not answered")+'">'+(i+1)+"</button>").join("");
+}
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){cur=+b.dataset.i;renderQ();}});
+
+$("infoForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const n=$("fName").value.trim(), l=$("fLevel").value.trim();
+  if(!n||!l){$("infoErr").textContent="Enter your name and level to start.";(!n?$("fName"):$("fLevel")).focus();return;}
+  $("infoErr").textContent="";
+  info={name:n,level:l,date:$("fDate").value||today()};
+  ans=new Array(N).fill(null);cur=0;show("quiz");renderQ();
+});
+$("prevBtn").addEventListener("click",()=>{if(cur>0){cur--;renderQ();}});
+$("nextBtn").addEventListener("click",()=>{
+  if(cur<N-1){cur++;renderQ();return;}
+  const un = ans.map((a,i)=>a===null?i+1:null).filter(Boolean);
+  if(un.length){
+    $("unMsg").textContent = "You have not answered "+(un.length===1?"question ":"questions ")+un.join(", ")+". Unanswered questions score 0.";
+    $("dlgUn").showModal();
+  } else finish();
+});
+$("unGo").addEventListener("click",()=>{$("dlgUn").close();cur=ans.findIndex(a=>a===null);renderQ();});
+$("unFinish").addEventListener("click",()=>{$("dlgUn").close();finish();});
+
+function scoreNow(){return ans.reduce((s,a,i)=>s+(a===QUIZ[i].a?1:0),0)}
+function finish(){
+  const s=scoreNow(), sk=ans.filter(a=>a===null).length, wrong=N-s-sk;
+  $("sScore").textContent=s;$("sTot").textContent=N;$("sPct").textContent=Math.round(s/N*100)+"% correct";
+  $("rName").textContent=info.name;$("rLevel").textContent=info.level;$("rDate").textContent=info.date;
+  $("tally").innerHTML='<span class="pill g">'+s+' correct</span><span class="pill b">'+wrong+' wrong</span>'+(sk?'<span class="pill s">'+sk+' unanswered</span>':"");
+  filter="all";document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.f==="all"));
+  renderReview();show("result");sendResult();
+}
+function sendResult(){
+  const cfg=window.QUIZ_CONFIG||{}, msg=$("saveMsg");
+  if(!cfg.endpoint){msg.textContent="";return;}
+  const s=scoreNow();
+  const payload={exam:"Fetal Ultrasound Pre-Test",name:info.name,level:info.level,date:info.date,score:s,total:N,percent:Math.round(s/N*100),
+    missed:ans.map((a,i)=>a!==QUIZ[i].a?(i+1):null).filter(Boolean).join(", "),
+    answers:ans.map(a=>a===null?"-":L[a]).join("")};
+  msg.textContent="Sending your result...";
+  fetch(cfg.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(()=>{msg.textContent="Your result was sent to your instructor.";})
+    .catch(()=>{msg.textContent="Your result could not be sent. Use Copy my result and send it manually.";});
+}
+function renderReview(){
+  let h="";
+  QUIZ.forEach((it,i)=>{
+    const a=ans[i], st=a===null?"sk":(a===it.a?"ok":"no");
+    if(filter!=="all" && filter!==st) return;
+    const label = st==="ok"?"CORRECT":st==="no"?"WRONG":"NOT ANSWERED";
+    h+='<article class="card rev '+st+'"><p class="status">Q'+(i+1)+" &middot; "+label+"</p>"+figure(it)+tableHtml(it.table)+'<p class="qtext">'+esc(it.q)+"</p>";
+    it.o.forEach((t,j)=>{
+      let cls="",tag="";
+      if(j===it.a){cls=" right";tag=(a===j)?"Your answer, correct":"Correct answer";}
+      else if(j===a){cls=" wrong";tag="Your answer";}
+      h+='<div class="ropt'+cls+'"><span class="k">'+L[j]+'</span><span>'+esc(t)+'</span><span class="tag">'+tag+"</span></div>";
+    });
+    h+="</article>";
+  });
+  $("review").innerHTML = h || '<div class="card">Nothing to show in this filter.</div>';
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  filter=t.dataset.f;document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",x===t));renderReview();
+}));
+$("retryBtn").addEventListener("click",()=>{ans=new Array(N).fill(null);cur=0;$("fDate").value=today();show("start");});
+
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
+$("copyBtn").addEventListener("click",async()=>{
+  const s=scoreNow();
+  const wrongList=ans.map((a,i)=>a!==QUIZ[i].a?"Q"+(i+1):null).filter(Boolean).join(", ")||"none";
+  const txt="Fetal Ultrasound Pre-Test\nName: "+info.name+"\nLevel: "+info.level+"\nDate: "+info.date+"\nScore: "+s+"/"+N+" ("+Math.round(s/N*100)+"%)\nMissed or unanswered: "+wrongList;
+  try{await navigator.clipboard.writeText(txt);toast("Result copied");}catch(e){toast("Copy is blocked here. Take a screenshot instead.");}
+});
+
+document.addEventListener("click",e=>{
+  const f=e.target.closest("[data-zoom]");
+  if(f){$("zoomImg").src=f.dataset.zoom;$("dlgZoom").showModal();}
+});
+$("zoomClose").addEventListener("click",()=>$("dlgZoom").close());
+$("dlgZoom").addEventListener("click",e=>{if(e.target===$("dlgZoom"))$("dlgZoom").close();});
+
+document.addEventListener("keydown",e=>{
+  if($("quiz").classList.contains("hidden")||document.querySelector("dialog[open]")||/INPUT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="radio")return;
+  const k=e.key.toUpperCase(), i=L.indexOf(k);
+  if(k.length===1&&i>=0&&i<QUIZ[cur].o.length){ans[cur]=i;renderQ();}
+});
+</script>
+</body>
+</html>
