@@ -23,6 +23,7 @@
     (E.subtitle ? '<p>' + esc(E.subtitle) + '</p>' : "") + (E.by ? '<div class="by">' + esc(E.by) + '</div>' : "") + '</div></header>' +
     '<main>' +
     '<section id="start" class="card"><ul class="facts">' + facts + '</ul>' +
+    '<p class="banner hidden" id="closedMsg" role="status">This exam is closed right now. Please contact your instructor.</p>' +
     '<form id="infoForm" novalidate>' +
     '<label class="f" for="fName"><span>Full name</span><input id="fName" type="text" autocomplete="name" required></label>' +
     '<label class="f" for="fPhone"><span>Phone number</span><input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx" required></label>' +
@@ -50,7 +51,7 @@
 
   // The attempt. sent: null while sending, then "ok", "taken" (the script already has an attempt for this phone) or "fail".
   var ans = new Array(N).fill(null), cur = 0, info = { name: "", phone: "", date: "" }, attempt = "";
-  var deadline = 0, tick = null, finished = false, timeUp = false, sent = null, filter = "all", busy = false;
+  var deadline = 0, tick = null, finished = false, timeUp = false, sent = null, filter = "all", busy = false, closedNow = false;
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ info: info, attempt: attempt, ans: ans, cur: cur, deadline: deadline, finished: finished, timeUp: timeUp, sent: sent })); } catch (e) {}
@@ -119,7 +120,22 @@
     updateTimer(); if (!finished) tick = setInterval(updateTimer, 1000);
   }
 
+  // The instructor can close and open an exam (admin page). The script refuses new doctors while it is closed;
+  // this only tells the doctor early. No answer (offline, older script) counts as open, since the script checks again at start.
+  function setClosed(v) {
+    closedNow = v; $("closedMsg").classList.toggle("hidden", !v); $("startBtn").disabled = v || busy;
+  }
+  function checkStatus() {
+    var cfg = window.QUIZ_CONFIG || {};
+    if (!cfg.endpoint) return;
+    fetch(cfg.endpoint + "?action=status", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && Array.isArray(d.closed)) setClosed(d.closed.indexOf(EXAM_NAME) >= 0); })
+      .catch(function () {});
+  }
+
   // Ask the script to register this attempt. "taken" only when the script says this phone already has one;
+  // "closed" when the instructor closed the exam;
   // no connection or the older script (which cannot answer) lets the doctor start: the script checks again when the result is sent.
   function register(c, id) {
     var cfg = window.QUIZ_CONFIG || {};
@@ -128,7 +144,7 @@
     var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, 20000);
     return fetch(cfg.endpoint + "?" + q, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.json(); })
-      .then(function (d) { return d && d.taken ? "taken" : "ok"; })
+      .then(function (d) { return d && d.closed ? "closed" : d && d.taken ? "taken" : "ok"; })
       .catch(function () { return "ok"; })
       .then(function (r) { if (t) clearTimeout(t); return r; });
   }
@@ -141,7 +157,7 @@
 
   $("infoForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || closedNow) return;
     var n = $("fName").value.trim().replace(/\s+/g, " "), p = normPhone($("fPhone").value), btn = $("startBtn");
     if (n.length < 3) { $("infoErr").textContent = "Enter your full name."; $("fName").focus(); return; }
     if (!/^\d{8,15}$/.test(p)) { $("infoErr").textContent = "Enter a valid phone number."; $("fPhone").focus(); return; }
@@ -149,7 +165,8 @@
     var c = { name: n, phone: p, date: today() }, id = newId();
     busy = true; btn.disabled = true; btn.textContent = "Checking...";
     register(c, id).then(function (r) {
-      busy = false; btn.disabled = false; btn.textContent = "Start the exam";
+      busy = false; btn.disabled = closedNow; btn.textContent = "Start the exam";
+      if (r === "closed") { setClosed(true); return; }
       if (r === "taken") { $("infoErr").textContent = "This phone number has already been used for this exam. Each doctor can take it only once. If this is a mistake, contact your instructor."; return; }
       begin(c, id);
     });
@@ -186,6 +203,7 @@
     var cfg = window.QUIZ_CONFIG || {};
     $("saveMsg").textContent = !cfg.endpoint ? "" :
       sent === "ok" ? "Your result was sent to your instructor." :
+      sent === "closed" ? "This exam was closed before your result could be saved. Use Copy my result and send it to your instructor." :
       sent === "taken" ? "This phone number already has an attempt recorded for this exam, so this result was not saved." :
       sent === "fail" ? "We could not confirm that your result was received. Tap Send again, or use Copy my result and send it to your instructor." :
       "Sending your result...";
@@ -203,7 +221,7 @@
     sent = null; sentMsg();
     fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
       .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
-      .then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) {} sent = d && d.taken ? "taken" : d && d.ok === false ? "fail" : "ok"; })
+      .then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) {} sent = d && d.closed ? "closed" : d && d.taken ? "taken" : d && d.ok === false ? "fail" : "ok"; })
       .catch(function () { sent = "fail"; })
       .then(function () { save(); sentMsg(); });
   }
@@ -260,5 +278,5 @@
     if (finished) { showResult(); if (sent === null) sendResult(); }
     else if (deadline && Date.now() >= deadline) finish(true);
     else { show("quiz"); renderQ(); runTimer(); }
-  }
+  } else checkStatus();
 })();

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Exam control</title>
+<style>
+:root{--bg:#f2f6f6;--surface:#fff;--ink:#10222a;--muted:#52656e;--line:#d3dee0;--accent:#0b6f7a;--accent-ink:#fff;--screen:#0a1418;--bad:#9b1c1c;--bad-bg:#fde8e8;--good:#146c43;--good-bg:#e1f4ea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1519;--surface:#132026;--ink:#e5eef0;--muted:#9db1b9;--line:#27393f;--accent:#4cc3cf;--accent-ink:#06181c;--screen:#050b0d;--bad:#ffb4b4;--bad-bg:#3a1b1b;--good:#8fe0b5;--good-bg:#12332387;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+header{background:var(--screen);color:#e6f1f2;padding:22px 16px}header div,main{max-width:720px;margin:0 auto}
+h1{margin:0;font-size:1.5rem}header p{margin:6px 0 0;color:#9fb8bd}
+main{padding:18px 16px 24px;display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.hidden{display:none!important}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{font:inherit;width:100%;padding:12px;min-height:48px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:12px 20px;min-height:48px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (prefers-color-scheme:dark){.btn.danger{color:#2a0a0a}}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.err{color:var(--bad);min-height:1.4em;margin:10px 0 0;font-size:.95rem}
+.note{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+.row{display:grid;gap:10px}
+.row h2{margin:0;font-size:1.1rem}.row .meta{color:var(--muted);font-size:.9rem}
+.state{display:inline-block;font-weight:700;font-size:.85rem;padding:3px 12px;border-radius:99px}
+.state.open{background:var(--good-bg);color:var(--good)}.state.closed{background:var(--bad-bg);color:var(--bad)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}.acts .btn{flex:1 1 140px}
+a.link{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<header><div><h1>Exam control</h1><p>Close or open an exam with your code.</p></div></header>
+<main>
+  <form class="card" id="lockForm" novalidate>
+    <label for="code">Admin code</label>
+    <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr">
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="unlock" type="submit">Unlock</button>
+    <p class="note">The code is checked by the results script and is never stored on this page.</p>
+  </form>
+  <section id="panel" class="hidden" style="display:grid;gap:12px">
+    <p class="note" id="panelMsg" role="status" style="margin:0"></p>
+    <div id="rows" style="display:grid;gap:12px"></div>
+    <div class="acts"><button class="btn ghost" id="refresh" type="button">Refresh</button><button class="btn ghost" id="lock" type="button">Lock</button></div>
+  </section>
+</main>
+<script src="../config.js"></script>
+<script src="../exams.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var EX = window.EXAMS, cfg = window.QUIZ_CONFIG || {}, code = "", busy = false;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // Every request carries the code in a POST body. The script answers {ok, closed, counts} or {ok:false, auth}.
+  function call(act, exam) {
+    return fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "admin", code: code, "do": act, exam: exam, exams: EX.map(function (x) { return x.tab; }) }) })
+      .then(function (r) { return r.json(); });
+  }
+  var AUTH = { bad: "Wrong code.", locked: "Too many wrong codes. Try again in 5 minutes.",
+    notset: "The admin code is not set in the script yet. Set ADMIN_CODE in Apps Script and deploy a new version." };
+  // Errors show under the code box, or at the top of the list once unlocked.
+  function say(msg) { ($("panel").classList.contains("hidden") ? $("err") : $("panelMsg")).textContent = msg; }
+  function fail(d) {
+    if (d && d.auth) { lockUp(); say(AUTH[d.auth] || "Not allowed."); }
+    else if (d && d.error) say(d.error);
+    else say("The script did not understand this. Make sure the latest Code.gs is deployed as a new version.");
+  }
+  function lockUp() { code = ""; $("code").value = ""; $("panel").classList.add("hidden"); $("lockForm").classList.remove("hidden"); }
+  function render(d) {
+    $("rows").innerHTML = EX.map(function (x, i) {
+      var closed = d.closed.indexOf(x.tab) >= 0, c = (d.counts || {})[x.tab] || { started: 0, done: 0 };
+      return '<div class="card row"><h2>' + esc(x.title) + '</h2>' +
+        '<div><span class="state ' + (closed ? "closed" : "open") + '">' + (closed ? "Closed" : "Open") + '</span></div>' +
+        '<div class="meta">' + c.started + ' started &middot; ' + c.done + ' finished &middot; <a class="link" href="../' + esc(x.path) + '">Open exam page</a></div>' +
+        '<div class="acts"><button class="btn ' + (closed ? "" : "danger") + '" data-i="' + i + '" data-do="' + (closed ? "open" : "close") + '" type="button">' + (closed ? "Open the exam" : "Close the exam") + '</button></div></div>';
+    }).join("");
+    $("panel").classList.remove("hidden"); $("lockForm").classList.add("hidden");
+  }
+  function go(act, exam, done) {
+    if (busy) return; busy = true; $("err").textContent = ""; $("panelMsg").textContent = "Working...";
+    call(act, exam).then(function (d) {
+      if (d && d.ok && Array.isArray(d.closed)) { render(d); $("panelMsg").textContent = done || ""; }
+      else { $("panelMsg").textContent = ""; fail(d); }
+    }).catch(function () { $("panelMsg").textContent = ""; say("No connection, or the answer was not understood. Check the list before trying again."); })
+      .then(function () { busy = false; });
+  }
+  $("lockForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    code = $("code").value;
+    if (!code) { $("err").textContent = "Enter your code."; return; }
+    go("list", "", "Unlocked.");
+  });
+  $("rows").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-do]"); if (!b) return;
+    var x = EX[+b.dataset.i];
+    go(b.dataset["do"], x.tab, x.title + (b.dataset["do"] === "close" ? " is now closed." : " is now open."));
+  });
+  $("refresh").addEventListener("click", function () { go("list", "", "Updated."); });
+  $("lock").addEventListener("click", function () { lockUp(); $("err").textContent = ""; });
+})();
+</script>
+<script src="../footer.js"></script>
+</body>
+</html>
